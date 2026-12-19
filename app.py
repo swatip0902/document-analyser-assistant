@@ -80,6 +80,15 @@ def add_security_headers(response):
 # ---------------------------------------------------------------------------
 # Public & Authentication Routes
 # ---------------------------------------------------------------------------
+@app.route("/favicon.ico")
+def favicon():
+    """Serve the app favicon directly for legacy browser requests."""
+    return send_file(
+        os.path.join(app.root_path, "static", "images", "favicon.ico"),
+        mimetype="image/vnd.microsoft.icon",
+    )
+
+
 @app.route("/health")
 def health_check():
     """Lightweight health check endpoint for Render deployment."""

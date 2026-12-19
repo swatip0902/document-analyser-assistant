@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded SaaS Icon Badge -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)"/>
+  <!-- Document Silhouette -->
+  <path d="M18 14C18 12.343 19.343 11 21 11H35L46 22V50C46 51.657 44.657 53 43 53H21C19.343 53 18 51.657 18 50V14Z" fill="#ffffff"/>
+  <!-- Folded Corner -->
+  <path d="M35 11V19C35 20.657 36.343 22 38 22H46L35 11Z" fill="#bfdbfe"/>
+  <!-- Text Lines -->
+  <rect x="24" y="28" width="16" height="3" rx="1.5" fill="#93c5fd"/>
+  <rect x="24" y="35" width="16" height="3" rx="1.5" fill="#93c5fd"/>
+  <rect x="24" y="42" width="10" height="3" rx="1.5" fill="#93c5fd"/>
+  <!-- AI Sparkle Badge -->
+  <path d="M47 36L48.7 41.3L54 43L48.7 44.7L47 50L45.3 44.7L40 43L45.3 41.3L47 36Z" fill="#facc15" stroke="#1d4ed8" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>
