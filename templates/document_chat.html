@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% block title %}AI Document Chat{% endblock %}
+{% block page_title %}AI Document Chat{% endblock %}
+
+{% block content %}
+{% if not documents %}
+    <div class="saas-card text-center py-5">
+        <div class="stat-icon-box mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.55rem;">
+            <i class="bi bi-chat-dots-fill"></i>
+        </div>
+        <h2 class="fw-bold fs-5 mb-2">No processed PDFs ready for chat</h2>
+        <p class="text-muted small mx-auto mb-4" style="max-width: 460px;">
+            Upload a text-based PDF first. Once extracted, you can select it here and ask AI questions grounded in its actual content.
+        </p>
+        <a href="{{ url_for('documents') }}" class="btn btn-primary">
+            <i class="bi bi-upload me-1"></i> Upload a PDF
+        </a>
+    </div>
+{% else %}
+    <div class="chat-layout">
+        <!-- Left Document Selector Panel -->
+        <div class="saas-card p-3 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <span class="fw-bold small text-uppercase text-muted" style="letter-spacing: 0.04em;">Your PDFs</span>
+                <a href="{{ url_for('documents') }}" class="small text-primary text-decoration-none">+ Upload</a>
+            </div>
+            <div class="chat-doc-list">
+                {% for doc in documents %}
+                    <a href="{{ url_for('document_chat', doc_id=doc.document_id) }}"
+                       class="chat-doc-item {{ 'active' if active_doc and active_doc.document_id == doc.document_id else '' }}">
+                        <i class="bi bi-file-earmark-pdf-fill text-primary flex-shrink-0 fs-5"></i>
+                        <div class="min-w-0">
+                            <div class="small text-truncate">{{ doc.document_name }}</div>
+                            <div class="text-muted fw-normal" style="font-size: 0.72rem;">
+                                {{ doc.page_count }} page{{ 's' if doc.page_count != 1 else '' }}
+                            </div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right Chat Panel -->
+        <div class="saas-card chat-panel">
+            <!-- Header -->
+            <div class="chat-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="stat-icon-box" style="width: 36px; height: 36px; font-size: 1rem;">
+                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="fw-bold small text-truncate" style="max-width: 360px;">{{ active_doc.document_name }}</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            {{ active_doc.page_count }} pages &bull; Answers grounded strictly in this PDF
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ url_for('summarizer', doc_id=active_doc.document_id) }}" class="btn btn-light border btn-sm" title="Summarize PDF">
+                        <i class="bi bi-stars text-primary"></i> <span class="d-none d-sm-inline">Summarize</span>
+                    </a>
+                    <a href="{{ url_for('view_document', document_id=active_doc.document_id) }}" target="_blank" class="btn btn-light border btn-sm" title="Open PDF">
+                        <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <form method="POST" action="{{ url_for('clear_chat', document_id=active_doc.document_id) }}" onsubmit="return confirm('Clear all chat messages for this document?');">
+                        <button type="submit" class="btn btn-light border btn-sm text-danger" title="Clear chat history">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Messages Scroll Area -->
+            <div class="chat-messages" id="chatMessages">
+                {% if not history %}
+                    <div id="emptyChatState" class="text-center my-auto py-4">
+                        <div class="stat-icon-box mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.4rem;">
+                            <i class="bi bi-stars"></i>
+                        </div>
+                        <h3 class="fw-bold fs-6 mb-1">Ask anything about {{ active_doc.document_name }}</h3>
+                        <p class="text-muted small mb-3">I’ll retrieve the most relevant sections and cite page numbers whenever available.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="suggestion-chip" data-prompt="What are the main topics covered in this document?">
+                                Main topics overview
+                            </button>
+                            <button type="button" class="suggestion-chip" data-prompt="Explain the most important concept in this document simply.">
+                                Explain key concept
+                            </button>
+                            <button type="button" class="suggestion-chip" data-prompt="List the key definitions or terms mentioned in this document.">
+                                Key definitions
+                            </button>
+                        </div>
+                    </div>
+                {% else %}
+                    {% for item in history %}
+                        <div class="chat-bubble chat-bubble-user">{{ item.question }}</div>
+                        <div class="chat-bubble chat-bubble-ai">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                <span class="small fw-semibold text-primary"><i class="bi bi-stars me-1"></i>DocIntel AI</span>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-muted copy-answer-btn" title="Copy answer">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                            <div class="ai-answer-body" data-raw="{{ item.answer }}"></div>
+                            {% if item.page_references %}
+                                <div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-1">
+                                    <span class="badge badge-soft-blue rounded-pill px-2 py-1">
+                                        <i class="bi bi-journal-text me-1"></i>{{ item.page_references }}
+                                    </span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- Inline Error Alert -->
+            <div id="chatErrorBox" class="alert alert-danger rounded-0 mb-0 py-2 px-3 small d-none" role="alert"></div>
+
+            <!-- Message Composer -->
+            <div class="chat-input-bar">
+                <form id="chatForm" class="d-flex gap-2 align-items-end">
+                    <textarea id="chatQuestion"
+                              class="form-control"
+                              rows="1"
+                              maxlength="1500"
+                              placeholder="Ask a question about this document... (Press Enter to send)"
+                              style="resize: none; max-height: 110px;"></textarea>
+                    <button type="submit" id="chatSendBtn" class="btn btn-primary px-3 flex-shrink-0" style="height: 42px;">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if active_doc %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const activeDocId = {{ active_doc.document_id }};
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatQuestion");
+    const sendBtn = document.getElementById("chatSendBtn");
+    const errorBox = document.getElementById("chatErrorBox");
+
+    // Safe lightweight formatter (escapes HTML first to block XSS)
+    function formatAnswer(rawText) {
+        let safe = escapeHtml(rawText || "");
+        // Bold **text**
+        safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        const lines = safe.split("\n");
+        let html = "";
+        let inList = false;
+
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (/^[-*•]\s+/.test(trimmed)) {
+                if (!inList) {
+                    html += "<ul class='ps-3 mb-2'>";
+                    inList = true;
+                }
+                html += `<li>${trimmed.replace(/^[-*•]\s+/, "")}</li>`;
+            } else {
+                if (inList) {
+                    html += "</ul>";
+                    inList = false;
+                }
+                if (trimmed === "") {
+                    continue;
+                }
+                html += `<p class='mb-2'>${trimmed}</p>`;
+            }
+        }
+        if (inList) html += "</ul>";
+        return html || `<p class='mb-0'>${safe}</p>`;
+    }
+
+    // Format existing server-rendered answers on load
+    document.querySelectorAll(".ai-answer-body").forEach((el) => {
+        el.innerHTML = formatAnswer(el.getAttribute("data-raw"));
+    });
+
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    scrollToBottom();
+
+    function bindCopyButtons(scope) {
+        scope.querySelectorAll(".copy-answer-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const body = btn.closest(".chat-bubble-ai").querySelector(".ai-answer-body");
+                const raw = body ? (body.getAttribute("data-raw") || body.innerText) : "";
+                navigator.clipboard.writeText(raw).then(() => {
+                    const icon = btn.querySelector("i");
+                    if (icon) {
+                        icon.className = "bi bi-check2 text-success";
+                        setTimeout(() => (icon.className = "bi bi-clipboard"), 1500);
+                    }
+                });
+            });
+        });
+    }
+    bindCopyButtons(chatMessages);
+
+    function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove("d-none");
+    }
+
+    function clearError() {
+        errorBox.classList.add("d-none");
+        errorBox.textContent = "";
+    }
+
+    function appendUserBubble(text) {
+        const empty = document.getElementById("emptyChatState");
+        if (empty) empty.remove();
+        const div = document.createElement("div");
+        div.className = "chat-bubble chat-bubble-user";
+        div.textContent = text;
+        chatMessages.appendChild(div);
+        scrollToBottom();
+    }
+
+    function appendTypingIndicator() {
+        const div = document.createElement("div");
+        div.id = "typingIndicator";
+        div.className = "chat-bubble chat-bubble-ai d-flex align-items-center gap-2 text-muted small";
+        div.innerHTML = `<span class="spinner-border spinner-border-sm text-primary"></span><span>Searching PDF &amp; generating answer...</span>`;
+        chatMessages.appendChild(div);
+        scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+        const el = document.getElementById("typingIndicator");
+        if (el) el.remove();
+    }
+
+    function appendAiBubble(answer, pageRefs) {
+        const div = document.createElement("div");
+        div.className = "chat-bubble chat-bubble-ai";
+        const refBadge = pageRefs
+            ? `<div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-1">
+                   <span class="badge badge-soft-blue rounded-pill px-2 py-1">
+                       <i class="bi bi-journal-text me-1"></i>${escapeHtml(pageRefs)}
+                   </span>
+               </div>`
+            : "";
+
+        div.innerHTML = `
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                <span class="small fw-semibold text-primary"><i class="bi bi-stars me-1"></i>DocIntel AI</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-muted copy-answer-btn" title="Copy answer">
+                    <i class="bi bi-clipboard"></i>
+                </button>
+            </div>
+            <div class="ai-answer-body"></div>
+            ${refBadge}
+        `;
+        const bodyEl = div.querySelector(".ai-answer-body");
+        bodyEl.setAttribute("data-raw", answer);
+        bodyEl.innerHTML = formatAnswer(answer);
+        chatMessages.appendChild(div);
+        bindCopyButtons(div);
+        scrollToBottom();
+    }
+
+    async function sendQuestion(questionText) {
+        const q = questionText.trim();
+        if (!q) {
+            showError("Please enter a question before sending.");
+            return;
+        }
+        clearError();
+        chatInput.value = "";
+        chatInput.style.height = "auto";
+        chatInput.disabled = true;
+        sendBtn.disabled = true;
+
+        appendUserBubble(q);
+        appendTypingIndicator();
+
+        try {
+            const resp = await fetch("/api/chat/ask", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ document_id: activeDocId, question: q }),
+            });
+            const data = await resp.json();
+            removeTypingIndicator();
+
+            if (!resp.ok || data.error) {
+                showError(data.error || "Unable to generate an answer. Please try again.");
+                return;
+            }
+            appendAiBubble(data.answer, data.page_references);
+        } catch (err) {
+            removeTypingIndicator();
+            showError("Network error while contacting the server. Please try again.");
+        } finally {
+            chatInput.disabled = false;
+            sendBtn.disabled = false;
+            chatInput.focus();
+        }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendQuestion(chatInput.value);
+    });
+
+    chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendQuestion(chatInput.value);
+        }
+    });
+
+    // Auto-grow textarea
+    chatInput.addEventListener("input", () => {
+        chatInput.style.height = "auto";
+        chatInput.style.height = Math.min(chatInput.scrollHeight, 110) + "px";
+    });
+
+    // Starter prompt chips
+    document.querySelectorAll(".suggestion-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+            sendQuestion(chip.getAttribute("data-prompt") || chip.textContent);
+        });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

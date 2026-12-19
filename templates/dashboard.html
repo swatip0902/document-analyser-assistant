@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ url_for('documents') }}" class="btn btn-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+        <i class="bi bi-upload"></i> Upload PDF
+    </a>
+{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="saas-card mb-4" style="background: linear-gradient(125deg, #eff6ff 0%, #ffffff 70%); border-color: var(--brand-soft-border);">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <h2 class="fw-bold fs-4 mb-1">Welcome back, {{ current_user_name }}!</h2>
+            <p class="text-muted small mb-0">Upload PDFs, ask grounded AI questions, summarize chapters, and generate quizzes from one clean workspace.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('documents') }}" class="btn btn-primary">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Quick Upload
+            </a>
+            <a href="{{ url_for('document_chat') }}" class="btn btn-soft">
+                <i class="bi bi-chat-dots me-1"></i> Open AI Chat
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="small text-muted fw-medium">Uploaded Documents</div>
+                <span class="stat-icon-box" style="width: 38px; height: 38px; font-size: 1rem;">
+                    <i class="bi bi-file-earmark-pdf-fill"></i>
+                </span>
+            </div>
+            <div class="fs-3 fw-bold">{{ stats.total_documents }}</div>
+            <div class="small text-muted">{{ stats.total_bytes|format_size }} stored privately</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="small text-muted fw-medium">Ready for AI</div>
+                <span class="stat-icon-box" style="width: 38px; height: 38px; font-size: 1rem; background: var(--success-soft); color: var(--success-text);">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+            </div>
+            <div class="fs-3 fw-bold">{{ stats.completed_documents }}</div>
+            <div class="small text-muted">Successfully processed PDFs</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="small text-muted fw-medium">Questions Asked</div>
+                <span class="stat-icon-box" style="width: 38px; height: 38px; font-size: 1rem;">
+                    <i class="bi bi-chat-dots-fill"></i>
+                </span>
+            </div>
+            <div class="fs-3 fw-bold">{{ stats.total_questions }}</div>
+            <div class="small text-muted">Saved in chat history</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="saas-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="small text-muted fw-medium">Summaries Saved</div>
+                <span class="stat-icon-box" style="width: 38px; height: 38px; font-size: 1rem; background: var(--warning-soft); color: var(--warning-text);">
+                    <i class="bi bi-stars"></i>
+                </span>
+            </div>
+            <div class="fs-3 fw-bold">{{ stats.total_summaries }}</div>
+            <div class="small text-muted">Exportable as PDF or TXT</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Two-Column Section -->
+<div class="row g-4">
+    <!-- Recent Documents -->
+    <div class="col-lg-7">
+        <div class="saas-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="fw-bold fs-6 mb-0">Recently Uploaded Documents</h3>
+                <a href="{{ url_for('documents') }}" class="small text-primary text-decoration-none fw-medium">View all &rarr;</a>
+            </div>
+
+            {% if stats.recent_documents %}
+                <div class="list-group list-group-flush">
+                    {% for doc in stats.recent_documents %}
+                    <div class="list-group-item px-0 py-3 d-flex align-items-center justify-content-between gap-3 border-light">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <span class="stat-icon-box" style="width: 38px; height: 38px; font-size: 1rem;">
+                                <i class="bi bi-file-earmark-pdf-fill"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="fw-semibold small text-truncate" style="max-width: 250px;">{{ doc.document_name }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">
+                                    {{ doc.page_count }} page{{ 's' if doc.page_count != 1 else '' }} &bull;
+                                    {{ doc.file_size_bytes|format_size }} &bull;
+                                    {{ doc.upload_date.strftime('%d %b %Y') if doc.upload_date else '' }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            {% if doc.processing_status == 'completed' %}
+                                <span class="badge rounded-pill badge-soft-success d-none d-sm-inline">Ready</span>
+                                <a href="{{ url_for('document_chat', doc_id=doc.document_id) }}" class="btn btn-soft btn-sm">Chat</a>
+                            {% elif doc.processing_status == 'failed' %}
+                                <span class="badge rounded-pill badge-soft-danger">Failed</span>
+                            {% else %}
+                                <span class="badge rounded-pill badge-soft-warning">{{ doc.processing_status|title }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted small mb-3">You haven't uploaded any PDFs yet.</p>
+                    <a href="{{ url_for('documents') }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-upload me-1"></i> Upload Your First PDF
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent AI Activity + Latest Summary -->
+    <div class="col-lg-5 d-flex flex-column gap-4">
+        <div class="saas-card">
+            <h3 class="fw-bold fs-6 mb-3">Recent AI Activities</h3>
+            {% if stats.recent_activities %}
+                {% for act in stats.recent_activities %}
+                <div class="activity-item">
+                    <span class="stat-icon-box flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.9rem;">
+                        <i class="bi {{ act.icon }}"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="small fw-medium">{{ act.label }}</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">
+                            {{ act.document_name }} &bull;
+                            {{ act.created_at.strftime('%d %b, %I:%M %p') if act.created_at else '' }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-3 text-muted small">
+                    <i class="bi bi-stars fs-4 d-block mb-1 text-primary opacity-75"></i>
+                    Your AI chats and summaries will appear here once you interact with a document.
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="saas-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="fw-bold fs-6 mb-0">Latest Summary Preview</h3>
+                <a href="{{ url_for('summarizer') }}" class="small text-primary text-decoration-none fw-medium">Summarizer</a>
+            </div>
+            {% if stats.latest_summary %}
+                <div class="small fw-semibold text-primary mb-1">{{ stats.latest_summary.document_name }}</div>
+                <p class="small text-muted mb-0" style="white-space: pre-line;">
+                    {{ stats.latest_summary.summary_content[:260] }}{% if stats.latest_summary.summary_content|length > 260 %}...{% endif %}
+                </p>
+            {% else %}
+                <p class="small text-muted mb-0">No summaries generated yet. Open the Summarizer after uploading a PDF to create one.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

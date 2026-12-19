@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- AI Preferences -->
+    <div class="col-lg-7">
+        <div class="saas-card h-100">
+            <h2 class="fw-bold fs-5 mb-1">AI Workspace Preferences</h2>
+            <p class="text-muted small mb-4">These defaults automatically pre-fill the Summarizer, Quiz Generator, and AI Document Chat pages.</p>
+
+            <form method="POST" action="{{ url_for('settings') }}" data-loading-form>
+                <div class="mb-3">
+                    <label for="default_summary_type" class="form-label fw-semibold small">Default Summary Type</label>
+                    <select class="form-select" id="default_summary_type" name="default_summary_type">
+                        {% for key, mode in summary_modes.items() %}
+                            <option value="{{ key }}" {{ 'selected' if prefs.default_summary_type == key else '' }}>
+                                {{ mode.label }} — {{ mode.description }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="default_quiz_count" class="form-label fw-semibold small">Default Quiz Question Count</label>
+                    <input type="number" class="form-control" id="default_quiz_count" name="default_quiz_count" min="1" max="15" value="{{ prefs.default_quiz_count }}">
+                    <div class="form-text">Choose between 1 and 15 questions per generated quiz.</div>
+                </div>
+
+                <div class="form-check form-switch p-3 ps-5 bg-light border rounded-3 mb-4">
+                    <input class="form-check-input" type="checkbox" role="switch" id="show_page_references" name="show_page_references" {{ 'checked' if prefs.show_page_references else '' }}>
+                    <label class="form-check-label fw-medium small" for="show_page_references">
+                        Show page references in AI Document Chat
+                    </label>
+                    <div class="text-muted" style="font-size: 0.78rem;">Displays citation badges like <em>Page 2, Page 4</em> under AI answers.</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" data-loading-text="Saving...">
+                    <i class="bi bi-check2-circle me-1"></i> Save Preferences
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- System Health & Security Card -->
+    <div class="col-lg-5">
+        <div class="saas-card h-100">
+            <h2 class="fw-bold fs-5 mb-1">System Status</h2>
+            <p class="text-muted small mb-4">Live diagnostics (secrets are never exposed to the browser).</p>
+
+            <div class="d-flex flex-column gap-3">
+                <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border bg-light bg-opacity-50">
+                    <div>
+                        <div class="small fw-semibold">MySQL Database</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">{{ db_status_msg }}</div>
+                    </div>
+                    {% if db_ok %}
+                        <span class="badge rounded-pill badge-soft-success">Connected</span>
+                    {% else %}
+                        <span class="badge rounded-pill badge-soft-danger">Offline</span>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border bg-light bg-opacity-50">
+                    <div>
+                        <div class="small fw-semibold">Google Gemini API Key</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">Stored server-side in <code>.env</code></div>
+                    </div>
+                    {% if gemini_configured %}
+                        <span class="badge rounded-pill badge-soft-success">Configured</span>
+                    {% else %}
+                        <span class="badge rounded-pill badge-soft-warning">Missing</span>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border bg-light bg-opacity-50">
+                    <div>
+                        <div class="small fw-semibold">Active AI Model</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">Configured via <code>GEMINI_MODEL</code></div>
+                    </div>
+                    <span class="badge rounded-pill badge-soft-blue">{{ gemini_model }}</span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border bg-light bg-opacity-50">
+                    <div>
+                        <div class="small fw-semibold">Max PDF Upload Size</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">Validated server-side</div>
+                    </div>
+                    <span class="badge rounded-pill badge-soft-blue">{{ max_upload_mb }} MB</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

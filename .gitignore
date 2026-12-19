@@ -1,0 +1,20 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Environment variables (NEVER commit API keys or DB passwords!)
+.env
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# User uploaded PDF files (keep folder via .gitkeep)
+uploads/*
+!uploads/.gitkeep
+
+# VS Code / OS clutter
+.vscode/
+.DS_Store
+Thumbs.db

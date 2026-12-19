@@ -1,0 +1,22 @@
+# Web Framework
+Flask>=3.0.0
+Werkzeug>=3.0.0
+
+# MySQL Database Driver (pure Python + MySQL 8.4 caching_sha2_password support)
+PyMySQL>=1.1.0
+cryptography>=42.0.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# PDF Text Extraction
+PyMuPDF>=1.24.0
+
+# Google Gemini AI API (Official SDK)
+google-genai>=1.0.0
+
+# Export Summaries as PDF
+reportlab>=4.1.0
+
+# Production WSGI Server (for Render / cloud deployment)
+gunicorn>=22.0.0

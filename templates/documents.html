@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}My Documents{% endblock %}
+{% block page_title %}My Documents{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ url_for('document_chat') }}" class="btn btn-soft btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+        <i class="bi bi-chat-dots"></i> AI Chat
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Upload Card -->
+    <div class="col-12">
+        <div class="saas-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="fw-bold fs-5 mb-1">Upload a PDF Document</h2>
+                    <p class="text-muted small mb-0">Text is extracted page-by-page automatically using PyMuPDF and stored privately for your account.</p>
+                </div>
+                <span class="badge badge-soft-blue rounded-pill px-3 py-2">
+                    <i class="bi bi-shield-check me-1"></i> PDF only &bull; Max {{ max_upload_mb }} MB
+                </span>
+            </div>
+
+            <form method="POST" action="{{ url_for('upload_document') }}" enctype="multipart/form-data" data-loading-form data-loading-overlay="Uploading and extracting PDF text...">
+                <div class="upload-dropzone mb-3" id="dropzone">
+                    <div class="stat-icon-box mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.4rem;">
+                        <i class="bi bi-cloud-arrow-up-fill"></i>
+                    </div>
+                    <div class="fw-semibold mb-1" id="dropzoneTitle">Drag &amp; drop your PDF here, or click to browse</div>
+                    <div class="small text-muted" id="dropzoneSubtitle">Supports lecture notes, textbooks, reports, and research papers</div>
+                    <input type="file" name="pdf_file" id="pdfFileInput" accept=".pdf,application/pdf" class="d-none" required>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small text-muted">
+                        <i class="bi bi-info-circle me-1"></i> Scanned image-only or password-protected PDFs cannot be read without OCR.
+                    </div>
+                    <button type="submit" class="btn btn-primary px-4" data-loading-text="Extracting PDF...">
+                        <i class="bi bi-upload me-1"></i> Upload &amp; Process
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Documents Table -->
+    <div class="col-12">
+        <div class="saas-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="fw-bold fs-5 mb-0">
+                    Your Library
+                    <span class="badge bg-light text-secondary border ms-1 rounded-pill">{{ documents|length }}</span>
+                </h2>
+                <div class="small text-muted">
+                    Total storage: <strong>{{ total_bytes|format_size }}</strong>
+                </div>
+            </div>
+
+            {% if documents %}
+                <div class="table-responsive">
+                    <table class="table doc-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>Pages</th>
+                                <th>Size</th>
+                                <th>Uploaded</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in documents %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="stat-icon-box" style="width: 38px; height: 38px; font-size: 1.05rem;">
+                                            <i class="bi bi-file-earmark-pdf-fill"></i>
+                                        </span>
+                                        <div>
+                                            <div class="fw-semibold text-truncate" style="max-width: 280px;" title="{{ doc.document_name }}">
+                                                {{ doc.document_name }}
+                                            </div>
+                                            {% if doc.processing_status == 'failed' and doc.error_message %}
+                                                <div class="small text-danger" style="max-width: 340px;">
+                                                    <i class="bi bi-exclamation-circle me-1"></i>{{ doc.error_message }}
+                                                </div>
+                                            {% else %}
+                                                <a href="{{ url_for('view_document', document_id=doc.document_id) }}" target="_blank" class="small text-decoration-none text-muted">
+                                                    <i class="bi bi-box-arrow-up-right me-1"></i>View PDF
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small">{{ doc.page_count if doc.page_count else '—' }}</td>
+                                <td class="small text-muted">{{ doc.file_size_bytes|format_size }}</td>
+                                <td class="small text-muted">
+                                    {{ doc.upload_date.strftime('%d %b %Y, %I:%M %p') if doc.upload_date else '—' }}
+                                </td>
+                                <td>
+                                    {% if doc.processing_status == 'completed' %}
+                                        <span class="badge rounded-pill badge-soft-success px-3 py-2">
+                                            <i class="bi bi-check-circle me-1"></i>Completed
+                                        </span>
+                                    {% elif doc.processing_status == 'failed' %}
+                                        <span class="badge rounded-pill badge-soft-danger px-3 py-2">
+                                            <i class="bi bi-x-circle me-1"></i>Failed
+                                        </span>
+                                    {% else %}
+                                        <span class="badge rounded-pill badge-soft-warning px-3 py-2">
+                                            <i class="bi bi-hourglass-split me-1"></i>{{ doc.processing_status|title }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        {% if doc.processing_status == 'completed' %}
+                                            <a href="{{ url_for('document_chat', doc_id=doc.document_id) }}" class="btn btn-soft btn-sm" title="Chat with this PDF">
+                                                <i class="bi bi-chat-dots"></i>
+                                            </a>
+                                            <a href="{{ url_for('summarizer', doc_id=doc.document_id) }}" class="btn btn-light border btn-sm" title="Summarize">
+                                                <i class="bi bi-stars text-primary"></i>
+                                            </a>
+                                            <a href="{{ url_for('quiz', doc_id=doc.document_id) }}" class="btn btn-light border btn-sm" title="Generate Quiz">
+                                                <i class="bi bi-patch-question text-primary"></i>
+                                            </a>
+                                        {% endif %}
+                                        <button type="button"
+                                                class="btn btn-light border btn-sm text-danger"
+                                                title="Delete document"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteModal"
+                                                data-doc-id="{{ doc.document_id }}"
+                                                data-doc-name="{{ doc.document_name }}">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <div class="stat-icon-box mx-auto mb-3" style="width: 56px; height: 56px; font-size: 1.5rem;">
+                        <i class="bi bi-folder2-open"></i>
+                    </div>
+                    <h3 class="fw-bold fs-6 mb-1">No documents uploaded yet</h3>
+                    <p class="text-muted small mb-0">Upload your first PDF above to start asking questions, generating summaries, and creating quizzes.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: 1px solid var(--border);">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title fw-bold" id="deleteModalLabel">Delete Document?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-0">
+                <p class="text-muted small mb-0">
+                    Are you sure you want to permanently delete <strong id="deleteDocName">this document</strong>?
+                    This will also delete its saved chat history, summaries, and quiz questions.
+                </p>
+            </div>
+            <div class="modal-footer border-top-0">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deleteDocForm" action="">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash3 me-1"></i> Delete Permanently
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("pdfFileInput");
+    const titleEl = document.getElementById("dropzoneTitle");
+    const subEl = document.getElementById("dropzoneSubtitle");
+
+    function updateSelectedLabel(file) {
+        if (!file) return;
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        titleEl.innerHTML = `<i class="bi bi-file-earmark-pdf-fill text-primary me-1"></i>${escapeHtml(file.name)}`;
+        subEl.textContent = `Ready to upload (${sizeMb} MB)`;
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+        if (fileInput.files.length) updateSelectedLabel(fileInput.files[0]);
+    });
+
+    ["dragenter", "dragover"].forEach((evtName) => {
+        dropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            dropzone.classList.add("dragover");
+        });
+    });
+
+    ["dragleave", "drop"].forEach((evtName) => {
+        dropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove("dragover");
+        });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            updateSelectedLabel(e.dataTransfer.files[0]);
+        }
+    });
+
+    const deleteModal = document.getElementById("deleteModal");
+    if (deleteModal) {
+        deleteModal.addEventListener("show.bs.modal", (event) => {
+            const btn = event.relatedTarget;
+            const docId = btn.getAttribute("data-doc-id");
+            const docName = btn.getAttribute("data-doc-name");
+            document.getElementById("deleteDocName").textContent = docName;
+            document.getElementById("deleteDocForm").action = `/documents/${docId}/delete`;
+        });
+    }
+});
+</script>
+{% endblock %}

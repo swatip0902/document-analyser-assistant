@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Summary Card -->
+    <div class="col-lg-4">
+        <div class="saas-card text-center">
+            <div class="user-avatar mx-auto mb-3" style="width: 72px; height: 72px; font-size: 1.85rem;">
+                {{ (user.name or 'U')[:1] }}
+            </div>
+            <h2 class="fw-bold fs-5 mb-1">{{ user.name }}</h2>
+            <p class="text-muted small mb-3">{{ user.email }}</p>
+            <span class="badge badge-soft-blue rounded-pill px-3 py-2 mb-4">
+                <i class="bi bi-calendar3 me-1"></i>
+                Member since {{ user.created_at.strftime('%b %Y') if user.created_at else 'Recently' }}
+            </span>
+
+            <div class="row g-2 border-top pt-3 text-center">
+                <div class="col-4">
+                    <div class="fw-bold fs-5">{{ stats.total_documents }}</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">PDFs</div>
+                </div>
+                <div class="col-4 border-start border-end">
+                    <div class="fw-bold fs-5">{{ stats.total_questions }}</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">Questions</div>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold fs-5">{{ stats.total_summaries }}</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">Summaries</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Edit Forms -->
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        <!-- Edit Profile -->
+        <div class="saas-card">
+            <h3 class="fw-bold fs-6 mb-1">Account Information</h3>
+            <p class="text-muted small mb-3">Update your display name or email address.</p>
+
+            <form method="POST" action="{{ url_for('update_profile_route') }}" data-loading-form>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="name" class="form-label fw-medium small">Full Name</label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ user.name }}" required minlength="2" maxlength="120">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label fw-medium small">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" data-loading-text="Saving...">
+                    <i class="bi bi-check2-circle me-1"></i> Save Changes
+                </button>
+            </form>
+        </div>
+
+        <!-- Change Password -->
+        <div class="saas-card">
+            <h3 class="fw-bold fs-6 mb-1">Change Password</h3>
+            <p class="text-muted small mb-3">Passwords are stored securely using salted hashing — never in plain text.</p>
+
+            <form method="POST" action="{{ url_for('change_password_route') }}" data-loading-form>
+                <div class="mb-3">
+                    <label for="current_password" class="form-label fw-medium small">Current Password</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="current_password" name="current_password" required>
+                        <button class="btn password-toggle-btn" type="button" data-toggle-password="current_password" aria-label="Toggle password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="new_password" class="form-label fw-medium small">New Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="new_password" name="new_password" minlength="6" placeholder="Min. 6 characters" required>
+                            <button class="btn password-toggle-btn" type="button" data-toggle-password="new_password" aria-label="Toggle password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="confirm_password" class="form-label fw-medium small">Confirm New Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="6" placeholder="Repeat new password" required>
+                            <button class="btn password-toggle-btn" type="button" data-toggle-password="confirm_password" aria-label="Toggle password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-soft" data-loading-text="Updating...">
+                    <i class="bi bi-shield-lock me-1"></i> Update Password
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}AI Summarizer{% endblock %}
+{% block page_title %}AI Summarizer{% endblock %}
+
+{% block content %}
+{% if not documents %}
+    <div class="saas-card text-center py-5">
+        <div class="stat-icon-box mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.55rem;">
+            <i class="bi bi-stars"></i>
+        </div>
+        <h2 class="fw-bold fs-5 mb-2">No processed PDFs available yet</h2>
+        <p class="text-muted small mx-auto mb-4" style="max-width: 460px;">
+            Upload a text-based PDF first to generate short, detailed, chapter-wise summaries, important points, or key definitions.
+        </p>
+        <a href="{{ url_for('documents') }}" class="btn btn-primary">
+            <i class="bi bi-upload me-1"></i> Upload a PDF
+        </a>
+    </div>
+{% else %}
+<div class="row g-4">
+    <!-- Generator Form -->
+    <div class="col-12">
+        <div class="saas-card">
+            <h2 class="fw-bold fs-5 mb-1">Generate a Smart Summary</h2>
+            <p class="text-muted small mb-4">Choose a document and summary format. Every generated summary is saved in MySQL and ready to download as TXT or PDF.</p>
+
+            <form method="POST" action="{{ url_for('generate_summary') }}" data-loading-form data-loading-overlay="Generating summary with Gemini AI...">
+                <div class="mb-3">
+                    <label for="document_id" class="form-label fw-semibold small">Select Document</label>
+                    <select class="form-select" id="document_id" name="document_id" required>
+                        {% for doc in documents %}
+                            <option value="{{ doc.document_id }}" {{ 'selected' if selected_doc_id == doc.document_id else '' }}>
+                                {{ doc.document_name }} ({{ doc.page_count }} page{{ 's' if doc.page_count != 1 else '' }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <label class="form-label fw-semibold small">Summary Type</label>
+                <div class="row g-2 mb-4">
+                    {% for key, mode in summary_modes.items() %}
+                        <div class="col-sm-6 col-lg">
+                            <input type="radio" class="btn-check" name="summary_type" id="mode_{{ key }}" value="{{ key }}" {{ 'checked' if default_summary_type == key else '' }} required>
+                            <label class="btn btn-outline-primary w-100 h-100 text-start p-3" for="mode_{{ key }}" style="border-radius: 12px;">
+                                <div class="d-flex align-items-center gap-2 mb-1 fw-semibold small">
+                                    <i class="bi {{ mode.icon }}"></i> {{ mode.label }}
+                                </div>
+                                <div class="opacity-75" style="font-size: 0.74rem; line-height: 1.3;">{{ mode.description }}</div>
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-primary px-4" data-loading-text="Summarizing...">
+                    <i class="bi bi-stars me-1"></i> Generate Summary
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Active Summary Reader -->
+    <div class="col-lg-8">
+        <div class="saas-card h-100">
+            {% if active_summary %}
+                {% set mode_info = summary_modes.get(active_summary.summary_type, {}) %}
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
+                    <div>
+                        <span class="badge badge-soft-blue rounded-pill px-3 py-1 mb-2">
+                            <i class="bi {{ mode_info.get('icon', 'bi-stars') }} me-1"></i>
+                            {{ mode_info.get('label', active_summary.summary_type) }}
+                        </span>
+                        <h3 class="fw-bold fs-6 mb-0">{{ active_summary.document_name }}</h3>
+                        <div class="small text-muted">
+                            Generated {{ active_summary.created_at.strftime('%d %b %Y, %I:%M %p') if active_summary.created_at else '' }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-light border btn-sm" id="copySummaryBtn">
+                            <i class="bi bi-clipboard me-1"></i> Copy
+                        </button>
+                        <a href="{{ url_for('download_summary_txt', summary_id=active_summary.summary_id) }}" class="btn btn-soft btn-sm">
+                            <i class="bi bi-filetype-txt me-1"></i> TXT
+                        </a>
+                        <a href="{{ url_for('download_summary_pdf', summary_id=active_summary.summary_id) }}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+                        </a>
+                        <form method="POST" action="{{ url_for('delete_summary_route', summary_id=active_summary.summary_id) }}" onsubmit="return confirm('Delete this saved summary?');">
+                            <button type="submit" class="btn btn-light border btn-sm text-danger" title="Delete summary">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="summaryContentBox" class="lh-lg" style="font-size: 0.95rem;" data-raw="{{ active_summary.summary_content }}"></div>
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-journal-text fs-1 text-primary opacity-50 d-block mb-2"></i>
+                    <p class="small mb-0">Generate your first summary above and it will appear here in a clean reader view.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Saved Summaries List -->
+    <div class="col-lg-4">
+        <div class="saas-card h-100">
+            <h3 class="fw-bold fs-6 mb-3">
+                Saved Summaries
+                <span class="badge bg-light text-secondary border ms-1 rounded-pill">{{ summaries|length }}</span>
+            </h3>
+            {% if summaries %}
+                <div class="d-flex flex-column gap-2" style="max-height: 460px; overflow-y: auto;">
+                    {% for item in summaries %}
+                        {% set m = summary_modes.get(item.summary_type, {}) %}
+                        <a href="{{ url_for('summarizer', summary_id=item.summary_id) }}"
+                           class="chat-doc-item m-0 {{ 'active' if active_summary and active_summary.summary_id == item.summary_id else '' }}">
+                            <i class="bi {{ m.get('icon', 'bi-stars') }} text-primary flex-shrink-0"></i>
+                            <div class="min-w-0">
+                                <div class="small text-truncate">{{ m.get('label', item.summary_type) }}</div>
+                                <div class="text-muted fw-normal text-truncate" style="font-size: 0.74rem;">
+                                    {{ item.document_name }}
+                                </div>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="small text-muted mb-0">No saved summaries yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const box = document.getElementById("summaryContentBox");
+    if (box) {
+        const raw = box.getAttribute("data-raw") || "";
+        const safe = escapeHtml(raw).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        const lines = safe.split("\n");
+        let html = "";
+        let inList = false;
+
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (/^#{1,4}\s+/.test(trimmed)) {
+                if (inList) { html += "</ul>"; inList = false; }
+                html += `<h5 class="fw-bold mt-3 mb-2 text-primary">${trimmed.replace(/^#{1,4}\s+/, "")}</h5>`;
+            } else if (/^[-*•]\s+/.test(trimmed)) {
+                if (!inList) { html += "<ul class='ps-3 mb-2'>"; inList = true; }
+                html += `<li class="mb-1">${trimmed.replace(/^[-*•]\s+/, "")}</li>`;
+            } else if (trimmed === "") {
+                if (inList) { html += "</ul>"; inList = false; }
+            } else {
+                if (inList) { html += "</ul>"; inList = false; }
+                html += `<p class="mb-2">${trimmed}</p>`;
+            }
+        }
+        if (inList) html += "</ul>";
+        box.innerHTML = html;
+
+        const copyBtn = document.getElementById("copySummaryBtn");
+        if (copyBtn) {
+            copyBtn.addEventListener("click", () => {
+                navigator.clipboard.writeText(raw).then(() => {
+                    copyBtn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i> Copied`;
+                    setTimeout(() => {
+                        copyBtn.innerHTML = `<i class="bi bi-clipboard me-1"></i> Copy`;
+                    }, 1500);
+                });
+            });
+        }
+    }
+});
+</script>
+{% endblock %}
