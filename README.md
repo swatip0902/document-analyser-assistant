@@ -1,5 +1,10 @@
 # Document Intelligence Assistant
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-2563eb?style=for-the-badge)](https://document-analyser-assistant.onrender.com)
+
+> **Live App:** https://document-analyser-assistant.onrender.com  
+> *(Hosted on **Render** with **TiDB Cloud Serverless** MySQL & **Google Gemini**.)*
+
 An AI-powered, SaaS-style web application built with **Python, Flask, MySQL, PyMuPDF, Bootstrap 5, and Google Gemini API** that lets users upload PDF documents and interact with them using Retrieval-Augmented Generation (RAG), smart summarization, interactive quizzes, and keyword/topic search.
 
 ---
