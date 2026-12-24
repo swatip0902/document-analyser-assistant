@@ -20,3 +20,6 @@ reportlab>=4.1.0
 
 # Production WSGI Server (for Render / cloud deployment)
 gunicorn>=22.0.0
+
+# HTTP Client (used for HTTPS email APIs on Render Free)
+requests>=2.31.0

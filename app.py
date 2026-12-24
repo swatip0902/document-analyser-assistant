@@ -13,8 +13,11 @@ from modules.auth import (
     update_user_profile,
     change_user_password,
     update_user_settings,
+    request_password_reset,
+    reset_password_with_otp,
 )
 from utils.database import test_connection
+from utils.mailer import get_email_provider_status
 from modules.document_processor import (
     save_and_process_pdf,
     get_user_documents,
@@ -171,6 +174,60 @@ def logout():
     session.clear()
     flash("You have been logged out securely.", "info")
     return redirect(url_for("login"))
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    """Request a 6-digit email OTP verification code to reset password."""
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        try:
+            ok, message = request_password_reset(email)
+        except pymysql.MySQLError:
+            flash("Database connection failed. Please try again shortly.", "error")
+            return render_template("forgot_password.html", form_email=email), 500
+
+        if ok:
+            session["reset_email"] = email
+            flash(message, "success")
+            return redirect(url_for("reset_password"))
+
+        flash(message, "error")
+        return render_template("forgot_password.html", form_email=email), 400
+
+    return render_template("forgot_password.html", form_email=session.get("reset_email", ""))
+
+
+@app.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    """Verify the 6-digit email OTP and save the user's new password."""
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        otp_code = (request.form.get("otp_code") or "").strip()
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        try:
+            ok, message = reset_password_with_otp(email, otp_code, new_password, confirm_password)
+        except pymysql.MySQLError:
+            flash("Database connection failed. Please try again shortly.", "error")
+            return render_template("reset_password.html", form_email=email), 500
+
+        if ok:
+            session.pop("reset_email", None)
+            flash(message, "success")
+            return redirect(url_for("login"))
+
+        flash(message, "error")
+        return render_template("reset_password.html", form_email=email), 400
+
+    return render_template("reset_password.html", form_email=session.get("reset_email", ""))
 
 
 # ---------------------------------------------------------------------------
@@ -590,6 +647,7 @@ def settings():
 
     prefs = get_user_settings(user_id)
     db_ok, db_status_msg = test_connection()
+    email_configured, email_provider = get_email_provider_status()
     gemini_configured = bool(
         Config.GEMINI_API_KEY and Config.GEMINI_API_KEY != "your_gemini_api_key_here"
     )
@@ -599,6 +657,8 @@ def settings():
         summary_modes=SUMMARY_MODES,
         db_ok=db_ok,
         db_status_msg=db_status_msg,
+        email_configured=email_configured,
+        email_provider=email_provider,
         gemini_configured=gemini_configured,
         gemini_model=Config.GEMINI_MODEL,
         max_upload_mb=Config.MAX_UPLOAD_MB,

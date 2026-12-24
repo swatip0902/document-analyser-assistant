@@ -81,7 +81,10 @@
                     </div>
 
                     <div class="mb-4">
-                        <label for="password" class="form-label fw-medium small">Password</label>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="password" class="form-label fw-medium small mb-0">Password</label>
+                            <a href="{{ url_for('forgot_password') }}" class="small text-primary text-decoration-none fw-medium">Forgot password?</a>
+                        </div>
                         <div class="input-group">
                             <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
                             <button class="btn password-toggle-btn" type="button" data-toggle-password="password" aria-label="Toggle password visibility">

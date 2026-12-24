@@ -84,6 +84,18 @@
 
                 <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border bg-light bg-opacity-50">
                     <div>
+                        <div class="small fw-semibold">Email Verification Service</div>
+                        <div class="text-muted" style="font-size: 0.76rem;">{{ email_provider }}</div>
+                    </div>
+                    {% if email_configured %}
+                        <span class="badge rounded-pill badge-soft-success">Ready</span>
+                    {% else %}
+                        <span class="badge rounded-pill badge-soft-warning">Setup Needed</span>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border bg-light bg-opacity-50">
+                    <div>
                         <div class="small fw-semibold">Max PDF Upload Size</div>
                         <div class="text-muted" style="font-size: 0.76rem;">Validated server-side</div>
                     </div>

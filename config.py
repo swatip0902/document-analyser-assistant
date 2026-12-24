@@ -40,3 +40,17 @@ class Config:
     # Google Gemini API settings (server-side only, never exposed to JS)
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+
+    # Email settings for Forgot Password verification
+    # Priority 1: Brevo HTTP API (recommended for Render Free - uses HTTPS port 443)
+    # Priority 2: Resend HTTP API (HTTPS port 443)
+    # Priority 3: Standard SMTP (local dev / paid plans; Render Free blocks SMTP ports)
+    MAIL_FROM = os.getenv("MAIL_FROM", "").strip()
+    MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "DocIntel AI").strip()
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+    RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+    SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER = os.getenv("SMTP_USER", "").strip()
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
+    SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "True").lower() == "true"
